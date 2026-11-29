@@ -10,6 +10,9 @@ const allowedHosts = (process.env.PREVIEW_ALLOWED_HOSTS || "")
 
 export default defineConfig({
   plugins: [react()],
+  // A GitHub project site is served from /<repo>/, so the production build needs
+  // that base. Local dev and preview stay at the root.
+  base: process.env.GITHUB_PAGES ? "/Revision/" : "/",
   server: {
     host: "0.0.0.0",
     port: 3000,

@@ -1409,10 +1409,6 @@ kbd {
   font-size: 0.86rem;
 }
 
-.theme-grid .paper-foot {
-  margin-top: 18px;
-}
-
 .sp-source {
   max-width: 78ch;
   margin: -30px 0 72px;

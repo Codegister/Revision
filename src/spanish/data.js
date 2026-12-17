@@ -203,6 +203,9 @@ export const spanishDeck = (id) => {
 
 export const spanishDeckCount = (id) => spanishDeck(id).length;
 
+/** 1750 -> "1,750" for display. */
+export const formatCount = (value) => Number(value).toLocaleString("en-GB");
+
 /** Topic chips for a word: its specific topics, or "General" when it has none. */
 export const entryTopicLabels = (entry) => {
   const specific = entry.topics.filter((t) => t !== "gen");

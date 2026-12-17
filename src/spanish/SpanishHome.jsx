@@ -1,5 +1,5 @@
 import Ring from "../Ring.jsx";
-import { SPANISH_THEMES, SPANISH_TOPICS, spanishDeckCount, spanishDeckMeta, vocab } from "./data.js";
+import { SPANISH_THEMES, SPANISH_TOPICS, formatCount, spanishDeckCount, spanishDeckMeta, vocab } from "./data.js";
 
 const TOTAL = vocab.length;
 const BOTH = vocab.filter((entry) => !entry.higherOnly).length;
@@ -20,9 +20,10 @@ export default function SpanishHome({ progress, onReset }) {
             <em>Own the paper.</em>
           </h1>
           <p className="lede">
-            The full Higher tier vocabulary list from the AQA specification: {TOTAL} words and phrases
-            across the nine topics. Each one is marked as appearing on both tiers or as Higher-only.
-            Flip a card either way, then write the Spanish from memory — the drill checks your accents.
+            The full Higher tier vocabulary list from the AQA specification: {formatCount(TOTAL)} words
+            and phrases across three themes and nine topics, plus General vocabulary and Cultural
+            items. Each one is marked as appearing on both tiers or as Higher-only. Flip a card
+            either way, then write the Spanish from memory — the drill checks your accents.
           </p>
           <div className="hero-actions">
             <a className="btn" href="#/spanish/drill">
@@ -41,7 +42,7 @@ export default function SpanishHome({ progress, onReset }) {
           <Ring pct={pct} />
           <div>
             <p className="stat-value">
-              {known} <span>/ {TOTAL}</span>
+              {formatCount(known)} <span>/ {formatCount(TOTAL)}</span>
             </p>
             <p className="stat-label">words marked as known</p>
           </div>
@@ -56,13 +57,13 @@ export default function SpanishHome({ progress, onReset }) {
           <section className="paper-panel sp-panel sp-both">
             <p className="eyebrow">Both tiers · F/H</p>
             <h2>Foundation &amp; Higher</h2>
-            <p className="paper-time">{BOTH} words · needed for Higher too</p>
+            <p className="paper-time">{formatCount(BOTH)} words · needed for Higher too</p>
             <p className="paper-blurb">
               AQA lists these on the Foundation and Higher papers. Higher tier assumes all of them,
               so do not skip this set.
             </p>
             <div className="paper-foot">
-              <span>{BOTH} words</span>
+              <span>{formatCount(BOTH)} words</span>
               <span className="paper-foot-links">
                 <a href="#/spanish/bank/both">Browse</a>
                 <a href="#/spanish/drill/both">Drill →</a>
@@ -73,13 +74,13 @@ export default function SpanishHome({ progress, onReset }) {
           <section className="paper-panel sp-panel sp-higher">
             <p className="eyebrow">Higher tier only · H</p>
             <h2>Higher only</h2>
-            <p className="paper-time">{HIGHER_ONLY} words · Higher papers only</p>
+            <p className="paper-time">{formatCount(HIGHER_ONLY)} words · Higher papers only</p>
             <p className="paper-blurb">
               The extra vocabulary that AQA expects at Higher tier and not at Foundation. This is
               where the top grades are won.
             </p>
             <div className="paper-foot">
-              <span>{HIGHER_ONLY} words</span>
+              <span>{formatCount(HIGHER_ONLY)} words</span>
               <span className="paper-foot-links">
                 <a href="#/spanish/bank/higher-only">Browse</a>
                 <a href="#/spanish/drill/higher-only">Drill →</a>
@@ -113,12 +114,14 @@ export default function SpanishHome({ progress, onReset }) {
                   ))}
                 </ul>
                 <div className="paper-foot">
-                  <span>{spanishDeckCount(theme.id)} words</span>
+                  <span>{formatCount(spanishDeckCount(theme.id))} words</span>
                   <a href={`#/spanish/drill/${theme.id}`}>Drill this theme →</a>
                 </div>
               </section>
             ))}
+          </div>
 
+          <div className="extra-grid">
             {["general", "cultural"].map((deckId) => {
               const meta = spanishDeckMeta(deckId);
               return (
@@ -127,7 +130,7 @@ export default function SpanishHome({ progress, onReset }) {
                   <h2>{meta.label}</h2>
                   <p className="paper-blurb">{meta.blurb}</p>
                   <div className="paper-foot">
-                    <span>{spanishDeckCount(deckId)} words</span>
+                    <span>{formatCount(spanishDeckCount(deckId))} words</span>
                     <span className="paper-foot-links">
                       <a href={`#/spanish/bank/${deckId}`}>Browse</a>
                       <a href={`#/spanish/drill/${deckId}`}>Drill →</a>

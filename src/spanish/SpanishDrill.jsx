@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { shuffleWith } from "../shuffle.js";
 import { checkSpanish } from "./check.js";
 import DeckSelect from "./DeckSelect.jsx";
-import { entryTopicLabels, spanishDeck, spanishDeckMeta } from "./data.js";
+import { entryTopicLabels, formatCount, spanishDeck, spanishDeckMeta } from "./data.js";
 
 const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap) => {
   let pool = spanishDeck(filter);
@@ -294,7 +294,9 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
         <div className="deck-meta">
           <span className="deck-name">{meta.label}</span>
           <span className="deck-count">
-            {deck.length === 0 ? "no cards" : `${Math.min(done + 1, deck.length)} / ${deck.length}`}
+            {deck.length === 0
+              ? "no cards"
+              : `${formatCount(Math.min(done + 1, deck.length))} / ${formatCount(deck.length)}`}
           </span>
         </div>
         <div className="bar deck-bar">
@@ -390,7 +392,7 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
           <div className="deck-done">
             <p className="eyebrow">Deck complete</p>
             <h2>
-              {knownCount} of {deck.length} known
+              {knownCount} of {formatCount(deck.length)} known
             </h2>
             <p>
               {knownCount === deck.length

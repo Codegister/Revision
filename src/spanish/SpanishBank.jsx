@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import DeckSelect from "./DeckSelect.jsx";
-import { entryTopicLabels, spanishDeck, spanishDeckMeta } from "./data.js";
+import { entryTopicLabels, formatCount, spanishDeck, spanishDeckMeta } from "./data.js";
 
 const PAGE = 120;
 
@@ -46,11 +46,11 @@ export default function SpanishBank({ deckId, progress }) {
         <p className="eyebrow">Spanish · Higher tier · Word bank</p>
         <h1>{meta.label}</h1>
         <p className="page-lede">
-          {meta.blurb} {deck.length} {deck.length === 1 ? "word" : "words"} in this deck.
+          {meta.blurb} {formatCount(deck.length)} {deck.length === 1 ? "word" : "words"} in this deck.
         </p>
         <div className="hero-actions">
           <a className="btn" href={`#/spanish/drill/${meta.id}`}>
-            Drill these {deck.length} words
+            Drill these {formatCount(deck.length)} words
           </a>
           <a className="btn outline" href={`#/spanish/recall/${meta.id}`}>
             Write from memory
@@ -87,10 +87,10 @@ export default function SpanishBank({ deckId, progress }) {
       <div className="bank-meta">
         <span>
           {matches.length === deck.length
-            ? `${deck.length} ${deck.length === 1 ? "word" : "words"}`
-            : `${matches.length} of ${deck.length} words`}
+            ? `${formatCount(deck.length)} ${deck.length === 1 ? "word" : "words"}`
+            : `${formatCount(matches.length)} of ${formatCount(deck.length)} words`}
         </span>
-        <span>{shown.length < matches.length ? `Showing ${shown.length}` : ""}</span>
+        <span>{shown.length < matches.length ? `Showing ${formatCount(shown.length)}` : ""}</span>
       </div>
 
       {shown.length === 0 ? (
@@ -136,10 +136,10 @@ export default function SpanishBank({ deckId, progress }) {
       {shown.length < matches.length && (
         <div className="vocab-more">
           <button type="button" className="btn outline" onClick={() => setLimit((value) => value + PAGE)}>
-            Show {Math.min(PAGE, matches.length - shown.length)} more
+            Show {formatCount(Math.min(PAGE, matches.length - shown.length))} more
           </button>
           <p>
-            Showing {shown.length} of {matches.length}
+            Showing {formatCount(shown.length)} of {formatCount(matches.length)}
           </p>
         </div>
       )}

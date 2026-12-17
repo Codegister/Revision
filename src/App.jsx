@@ -436,7 +436,7 @@ export default function App() {
 
           <div className="sidebar-foot">
             <p>Progress is kept in this browser.</p>
-            <p>English Literature 8702 · Spanish 8692</p>
+            <p>English 8702 · Spanish 8692</p>
           </div>
         </div>
       </aside>

@@ -6,6 +6,7 @@ import { loadProgress, saveProgress } from "./progress.js";
 import SpanishHome from "./spanish/SpanishHome.jsx";
 import SpanishBank from "./spanish/SpanishBank.jsx";
 import SpanishDrill from "./spanish/SpanishDrill.jsx";
+import SpanishChoice from "./spanish/SpanishChoice.jsx";
 
 function useRoute() {
   const read = () => window.location.hash.replace(/^#\/?/, "");
@@ -300,6 +301,33 @@ function CardsPage({ textId, initialMode, progress, mark }) {
 export default function App() {
   const route = useRoute();
   const [progress, setProgress] = useState(loadProgress);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Close the subjects sidebar whenever the route changes.
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [route]);
+
+  // While the sidebar is open on a small screen: lock scrolling, close on Escape,
+  // and close if the window grows to the desktop layout.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 980) setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onResize);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [menuOpen]);
 
   const mark = (id, value) => {
     setProgress((prev) => {
@@ -353,6 +381,15 @@ export default function App() {
           mark={mark}
         />
       );
+    } else if (sub === "choice") {
+      view = (
+        <SpanishChoice
+          key={leaf || "all"}
+          initialDeck={leaf || "all"}
+          progress={progress}
+          mark={mark}
+        />
+      );
     } else {
       view = <SpanishHome progress={progress} onReset={() => reset("spanish")} />;
     }
@@ -376,26 +413,62 @@ export default function App() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <header className="mobile-bar">
+        <a className="brand" href="#/">
+          <span className="dot" />
+          Inkwell
+          <small>GCSE revision</small>
+        </a>
+        <button
+          type="button"
+          className="menu-btn"
+          aria-expanded={menuOpen}
+          aria-controls="site-sidebar"
+          onClick={() => setMenuOpen((value) => !value)}
+        >
+          <span className="menu-icon" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          Subjects
+        </button>
+      </header>
+
+      {menuOpen && (
+        <button
+          type="button"
+          className="sidebar-scrim"
+          aria-label="Close subjects sidebar"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
+      <aside id="site-sidebar" className={`sidebar ${menuOpen ? "open" : ""}`}>
         <div className="sidebar-inner">
           <div className="side-top">
-            <a className="brand" href="#/">
+            <a className="brand" href="#/" onClick={() => setMenuOpen(false)}>
               <span className="dot" />
               Inkwell
               <small>GCSE revision</small>
             </a>
-            <nav className="side-switch" aria-label="Subject">
-              <a className={!isSpanish ? "on" : ""} href="#/">
-                English
-              </a>
-              <a className={isSpanish ? "on" : ""} href="#/spanish">
-                Spanish
-              </a>
-            </nav>
+            <button
+              type="button"
+              className="side-close"
+              aria-label="Close subjects sidebar"
+              onClick={() => setMenuOpen(false)}
+            >
+              ×
+            </button>
           </div>
 
-          <nav className="side-nav" aria-label="Subjects and sections">
-            <div className={`side-group ${!isSpanish ? "active" : ""}`}>
+          <nav
+            className="side-nav"
+            aria-label="Subjects and sections"
+            onClick={() => setMenuOpen(false)}
+          >
+            <p className="side-label">Subjects</p>
+            <div className="side-group">
               <p className="side-title">
                 <a href="#/">English Literature</a>
                 <span>AQA 8702</span>
@@ -414,7 +487,7 @@ export default function App() {
               </a>
             </div>
 
-            <div className={`side-group spanish ${isSpanish ? "active" : ""}`}>
+            <div className="side-group spanish">
               <p className="side-title">
                 <a href="#/spanish">Spanish</a>
                 <span>AQA 8692 · Higher</span>
@@ -430,6 +503,9 @@ export default function App() {
               </a>
               <a className={esActive("recall") ? "active" : ""} href="#/spanish/recall">
                 From memory
+              </a>
+              <a className={esActive("choice") ? "active" : ""} href="#/spanish/choice">
+                Multiple choice
               </a>
             </div>
           </nav>

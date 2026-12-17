@@ -23,7 +23,8 @@ export default function SpanishHome({ progress, onReset }) {
             The full Higher tier vocabulary list from the AQA specification: {formatCount(TOTAL)} words
             and phrases across three themes and nine topics, plus General vocabulary and Cultural
             items. Each one is marked as appearing on both tiers or as Higher-only. Flip a card
-            either way, then write the Spanish from memory — the drill checks your accents.
+            either way, write the Spanish from memory, or pick the right answer in the multiple
+            choice quiz.
           </p>
           <div className="hero-actions">
             <a className="btn" href="#/spanish/drill">
@@ -31,6 +32,9 @@ export default function SpanishHome({ progress, onReset }) {
             </a>
             <a className="btn outline" href="#/spanish/recall">
               Write from memory
+            </a>
+            <a className="btn outline" href="#/spanish/choice">
+              Try multiple choice
             </a>
             <a className="btn outline" href="#/spanish/bank">
               Browse the word bank
@@ -155,10 +159,11 @@ export default function SpanishHome({ progress, onReset }) {
             </li>
             <li>
               <span className="num">02</span>
-              <h3>Flip, then write</h3>
+              <h3>Flip, write, pick</h3>
               <p>
                 Flashcards show one side and reveal the other. From memory shows only the English:
-                type the Spanish yourself, accents included.
+                type the Spanish yourself, accents included. Multiple choice gives four options and
+                marks each answer on the spot.
               </p>
             </li>
             <li>

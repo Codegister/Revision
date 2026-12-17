@@ -55,6 +55,9 @@ export default function SpanishBank({ deckId, progress }) {
           <a className="btn outline" href={`#/spanish/recall/${meta.id}`}>
             Write from memory
           </a>
+          <a className="btn outline" href={`#/spanish/choice/${meta.id}`}>
+            Multiple choice
+          </a>
         </div>
       </header>
 

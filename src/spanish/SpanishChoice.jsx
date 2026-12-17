@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { shuffleWith } from "../shuffle.js";
 import DeckSelect from "./DeckSelect.jsx";
 import { entryTopicLabels, formatCount, shortEnglish, spanishDeck, spanishDeckMeta, vocab } from "./data.js";
@@ -110,6 +110,9 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
   const [picked, setPicked] = useState(null);
   const [results, setResults] = useState({});
   const [finished, setFinished] = useState(false);
+  const cardRef = useRef(null);
+  const feedbackRef = useRef(null);
+  const scrollToCard = useRef(false);
 
   useEffect(() => {
     setDeck(buildDeck(filter, shuffle, onlyLearning, seed, progress));
@@ -149,6 +152,7 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
 
   const next = useCallback(() => {
     if (!card || picked === null) return;
+    scrollToCard.current = true;
     setPicked(null);
     if (index + 1 >= deck.length) setFinished(true);
     else setIndex(index + 1);
@@ -178,6 +182,21 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [card, choose, finished, next, options.length, picked]);
+
+  // Bring the verdict into view after an answer, and return to the top of the
+  // question (or the completion panel) when moving on.
+  useEffect(() => {
+    if (picked !== null) {
+      if (feedbackRef.current) {
+        feedbackRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    } else if (scrollToCard.current) {
+      scrollToCard.current = false;
+      if (cardRef.current) {
+        cardRef.current.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
+    }
+  }, [picked, index]);
 
   const restart = () => setSeed((value) => value + 1);
 
@@ -268,7 +287,7 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
         )}
 
         {card && !finished && (
-          <section className="recall choice-card" aria-label="Question">
+          <section className="recall choice-card" aria-label="Question" ref={cardRef}>
             <div className="recall-prompt">
               <p className="eyebrow">Multiple choice</p>
               <p className="recall-place">
@@ -324,7 +343,7 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
             </div>
 
             {picked !== null && (
-              <div className="choice-feedback" aria-live="polite">
+              <div className="choice-feedback" aria-live="polite" ref={feedbackRef}>
                 <div className="recall-result-top">
                   <p className="eyebrow">The answer</p>
                   <p className={`recall-verdict ${isRight ? "good" : "low"}`}>
@@ -352,7 +371,7 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
         )}
 
         {finished && (
-          <div className="deck-done">
+          <div className="deck-done" ref={cardRef}>
             <p className="eyebrow">Deck complete</p>
             <h2>
               {knownCount} of {formatCount(deck.length)} known

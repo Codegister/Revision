@@ -1597,6 +1597,10 @@ kbd {
 
 /* multiple choice */
 
+.choice-card {
+  scroll-margin-top: 76px;
+}
+
 .choice-cue {
   max-width: none;
   font-size: clamp(1.5rem, 3.2vw, 2rem);
@@ -1818,6 +1822,7 @@ kbd {
     left: 0;
     bottom: 0;
     z-index: 80;
+    align-self: auto;
     width: min(310px, 86vw);
     height: auto;
     border-right: 1px solid var(--rule);

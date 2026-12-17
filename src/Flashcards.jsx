@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { allQuotes, texts, textById } from "./data.js";
 import { compareRecall } from "./recall.js";
+import { shuffleWith } from "./shuffle.js";
 
 const splitQuote = (quote) => {
   const words = quote.split(/\s+/);
@@ -19,20 +20,6 @@ const firstLetters = (words) =>
     })
     .filter(Boolean)
     .join(" ");
-
-const shuffleWith = (list, seed) => {
-  const out = [...list];
-  let s = seed * 9301 + 49297;
-  const rand = () => {
-    s = (s * 9301 + 49297) % 233280;
-    return s / 233280;
-  };
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-};
 
 const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap) => {
   let pool =

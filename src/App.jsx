@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { papers, texts, allQuotes, textById } from "./data.js";
 import Flashcards from "./Flashcards.jsx";
+import Ring from "./Ring.jsx";
 import { loadProgress, saveProgress } from "./progress.js";
+import SpanishHome from "./spanish/SpanishHome.jsx";
+import SpanishBank from "./spanish/SpanishBank.jsx";
+import SpanishDrill from "./spanish/SpanishDrill.jsx";
 
 function useRoute() {
   const read = () => window.location.hash.replace(/^#\/?/, "");
@@ -17,14 +21,6 @@ function useRoute() {
   }, []);
 
   return route;
-}
-
-function Ring({ pct }) {
-  return (
-    <div className="ring" style={{ "--pct": String(pct) }} aria-hidden="true">
-      <span>{pct}%</span>
-    </div>
-  );
 }
 
 function PaperBadge({ id }) {
@@ -314,72 +310,157 @@ export default function App() {
     });
   };
 
-  const reset = () => {
-    setProgress({});
-    saveProgress({});
+  // Each subject resets only its own progress. Spanish ids start with "es-".
+  const reset = (subject) => {
+    setProgress((prev) => {
+      const next = {};
+      Object.keys(prev).forEach((key) => {
+        const isSpanish = key.startsWith("es-");
+        if (subject === "spanish" ? !isSpanish : isSpanish) next[key] = prev[key];
+      });
+      saveProgress(next);
+      return next;
+    });
   };
 
-  const [head, param] = route.split("/");
+  const [head, sub, leaf] = route.split("/");
+  const isSpanish = head === "spanish";
   let view;
-  if (!route) view = <Home progress={progress} onReset={reset} />;
+
+  if (!route) view = <Home progress={progress} onReset={() => reset("english")} />;
   else if (head === "paper1" || head === "paper2")
     view = <PaperPage paperId={head} progress={progress} />;
-  else if (head === "text") view = <TextPage textId={param} progress={progress} />;
+  else if (head === "text") view = <TextPage textId={sub} progress={progress} />;
   else if (head === "cards" || head === "recall")
     view = (
       <CardsPage
-        textId={param || ""}
+        textId={sub || ""}
         initialMode={head === "recall" ? "recall" : "cards"}
         progress={progress}
         mark={mark}
       />
     );
-  else view = <Home progress={progress} onReset={reset} />;
+  else if (isSpanish) {
+    if (sub === "bank") {
+      view = <SpanishBank key={leaf || "all"} deckId={leaf || "all"} progress={progress} />;
+    } else if (sub === "drill" || sub === "recall") {
+      view = (
+        <SpanishDrill
+          key={`${leaf || "all"}-${sub}`}
+          initialDeck={leaf || "all"}
+          initialMode={sub === "recall" ? "memory" : "cards"}
+          progress={progress}
+          mark={mark}
+        />
+      );
+    } else {
+      view = <SpanishHome progress={progress} onReset={() => reset("spanish")} />;
+    }
+  } else {
+    view = <Home progress={progress} onReset={() => reset("english")} />;
+  }
 
-  const navActive = (key) => {
-    if (key === "home") return !route;
-    if (key === "cards") return head === "cards" || head === "recall";
-    return head === key || (head === "text" && textById(param)?.paper === key);
+  const enActive = (key) => {
+    if (key === "paper1" || key === "paper2")
+      return head === key || (head === "text" && textById(sub)?.paper === key);
+    if (key === "cards") return head === "cards";
+    if (key === "recall") return head === "recall";
+    return false;
+  };
+
+  const esActive = (key) => {
+    if (!isSpanish) return false;
+    if (key === "overview") return !sub;
+    return sub === key;
   };
 
   return (
-    <>
-      <header className="site-header">
-        <div className="wrap header-inner">
-          <a className="brand" href="#/">
-            <span className="dot" />
-            Inkwell
-            <small>English Lit</small>
-          </a>
-          <nav className="nav" aria-label="Sections">
-            <a className={navActive("paper1") ? "active" : ""} href="#/paper1">
-              Paper 1
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="sidebar-inner">
+          <div className="side-top">
+            <a className="brand" href="#/">
+              <span className="dot" />
+              Inkwell
+              <small>GCSE revision</small>
             </a>
-            <a className={navActive("paper2") ? "active" : ""} href="#/paper2">
-              Paper 2
-            </a>
-            <a className={navActive("cards") ? "active" : ""} href="#/cards">
-              Flashcards
-            </a>
+            <nav className="side-switch" aria-label="Subject">
+              <a className={!isSpanish ? "on" : ""} href="#/">
+                English
+              </a>
+              <a className={isSpanish ? "on" : ""} href="#/spanish">
+                Spanish
+              </a>
+            </nav>
+          </div>
+
+          <nav className="side-nav" aria-label="Subjects and sections">
+            <div className={`side-group ${!isSpanish ? "active" : ""}`}>
+              <p className="side-title">
+                <a href="#/">English Literature</a>
+                <span>AQA 8702</span>
+              </p>
+              <a className={enActive("paper1") ? "active" : ""} href="#/paper1">
+                Paper 1
+              </a>
+              <a className={enActive("paper2") ? "active" : ""} href="#/paper2">
+                Paper 2
+              </a>
+              <a className={enActive("cards") ? "active" : ""} href="#/cards">
+                Flashcards
+              </a>
+              <a className={enActive("recall") ? "active" : ""} href="#/recall">
+                From memory
+              </a>
+            </div>
+
+            <div className={`side-group spanish ${isSpanish ? "active" : ""}`}>
+              <p className="side-title">
+                <a href="#/spanish">Spanish</a>
+                <span>AQA 8692 · Higher</span>
+              </p>
+              <a className={esActive("overview") ? "active" : ""} href="#/spanish">
+                Overview
+              </a>
+              <a className={esActive("bank") ? "active" : ""} href="#/spanish/bank">
+                Word bank
+              </a>
+              <a className={esActive("drill") ? "active" : ""} href="#/spanish/drill">
+                Vocab drill
+              </a>
+              <a className={esActive("recall") ? "active" : ""} href="#/spanish/recall">
+                From memory
+              </a>
+            </div>
           </nav>
-        </div>
-      </header>
 
-      <main>{view}</main>
-
-      <footer className="site-footer">
-        <div className="wrap footer-inner">
-          <p>
-            <strong>Inkwell</strong> · quotation bank, flashcard drill and recall practice for AQA
-            GCSE English Literature (8702).
-          </p>
-          <p className="fine">
-            Quotations are given for revision and are kept short. Check wording and line references
-            against your own copy of the text or your school anthology before you use them in an
-            exam, and follow the texts and cluster your school has taught you.
-          </p>
+          <div className="sidebar-foot">
+            <p>Progress is kept in this browser.</p>
+            <p>English Literature 8702 · Spanish 8692</p>
+          </div>
         </div>
-      </footer>
-    </>
+      </aside>
+
+      <div className="content">
+        <main>{view}</main>
+
+        <footer className="site-footer">
+          <div className="wrap footer-inner">
+            <p>
+              <strong>Inkwell</strong> · quotation bank, flashcard drill and recall practice for AQA
+              GCSE English Literature (8702) — and vocabulary practice for AQA GCSE Spanish (8692)
+              Higher tier.
+            </p>
+            <p className="fine">
+              Quotations are given for revision and are kept short. Check wording and line references
+              against your own copy of the text or your school anthology before you use them in an
+              exam, and follow the texts and cluster your school has taught you. Spanish vocabulary
+              comes from AQA’s Higher tier vocabulary list for first exams in 2026; check it against
+              your own materials before the exam.
+            </p>
+          </div>
+        </footer>
+      </div>
+    </div>
   );
 }

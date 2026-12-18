@@ -3,8 +3,14 @@ import { shuffleWith } from "../shuffle.js";
 import DeckSelect from "./DeckSelect.jsx";
 import { entryTopicLabels, formatCount, shortEnglish, spanishDeck, spanishDeckMeta, vocab } from "./data.js";
 
-const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap) => {
+const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap, rescueOnly) => {
   let pool = spanishDeck(filter);
+  if (rescueOnly) {
+    return shuffleWith(
+      pool.filter((entry) => progressMap[entry.id] === "learning"),
+      seedValue
+    ).slice(0, 5);
+  }
   if (learningOnly) pool = pool.filter((entry) => progressMap[entry.id] !== "known");
   return shuffleOn ? shuffleWith(pool, seedValue) : pool;
 };
@@ -97,7 +103,7 @@ function VocabChips({ card }) {
   );
 }
 
-export default function SpanishChoice({ initialDeck, progress, mark }) {
+export default function SpanishChoice({ initialDeck, progress, mark, onAnswer, rescue }) {
   const startDeck = spanishDeckMeta(initialDeck || "all").id;
   const [filter, setFilter] = useState(startDeck);
   const [direction, setDirection] = useState("es-en");
@@ -105,7 +111,7 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
   const [onlyLearning, setOnlyLearning] = useState(false);
   const [seed, setSeed] = useState(1);
   const [round, setRound] = useState(0);
-  const [deck, setDeck] = useState(() => buildDeck(startDeck, true, false, 1, progress));
+  const [deck, setDeck] = useState(() => buildDeck(startDeck, true, false, 1, progress, Boolean(rescue)));
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState(null);
   const [results, setResults] = useState({});
@@ -115,7 +121,7 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
   const scrollToCard = useRef(false);
 
   useEffect(() => {
-    setDeck(buildDeck(filter, shuffle, onlyLearning, seed, progress));
+    setDeck(buildDeck(filter, shuffle, onlyLearning, seed, progress, Boolean(rescue)));
     setIndex(0);
     setPicked(null);
     setResults({});
@@ -126,6 +132,7 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
 
   const card = deck[index];
   const meta = spanishDeckMeta(filter);
+  const deckName = rescue ? "Rescue 5" : meta.label;
   const done = Object.keys(results).length;
   const knownCount = Object.values(results).filter((value) => value === "known").length;
   const missed = deck.filter((entry) => results[entry.id] === "again");
@@ -143,11 +150,12 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
     (optionIndex) => {
       if (!card || picked !== null) return;
       const right = Boolean(options[optionIndex] && options[optionIndex].correct);
+      if (onAnswer) onAnswer(right, { wasLearning: progress[card.id] === "learning" });
       setPicked(optionIndex);
       setResults((prev) => ({ ...prev, [card.id]: right ? "known" : "again" }));
       mark(card.id, right ? "known" : "learning");
     },
-    [card, mark, options, picked]
+    [card, mark, onAnswer, options, picked, progress]
   );
 
   const next = useCallback(() => {
@@ -262,7 +270,7 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
         </div>
 
         <div className="deck-meta">
-          <span className="deck-name">{meta.label}</span>
+          <span className="deck-name">{deckName}</span>
           <span className="deck-count">
             {deck.length === 0
               ? "no cards"
@@ -275,14 +283,29 @@ export default function SpanishChoice({ initialDeck, progress, mark }) {
 
         {!card && !finished && (
           <div className="empty-deck">
-            <h2>Nothing left in this deck</h2>
-            <p>
-              Every word here is already marked as known. Turn off “only ones I'm learning”, pick
-              another deck, or reset your Spanish progress from the overview.
-            </p>
-            <button className="btn" type="button" onClick={() => setOnlyLearning(false)}>
-              Show all words again
-            </button>
+            {rescue ? (
+              <>
+                <h2>Nothing to rescue right now</h2>
+                <p>
+                  No words are in your learning pile yet. Pick a few wrong answers and they will
+                  show up here, or start a normal quiz.
+                </p>
+                <a className="btn" href="#/spanish/choice">
+                  Start a normal quiz
+                </a>
+              </>
+            ) : (
+              <>
+                <h2>Nothing left in this deck</h2>
+                <p>
+                  Every word here is already marked as known. Turn off “only ones I'm learning”, pick
+                  another deck, or reset your Spanish progress from the overview.
+                </p>
+                <button className="btn" type="button" onClick={() => setOnlyLearning(false)}>
+                  Show all words again
+                </button>
+              </>
+            )}
           </div>
         )}
 

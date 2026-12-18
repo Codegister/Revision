@@ -4,8 +4,14 @@ import { checkSpanish } from "./check.js";
 import DeckSelect from "./DeckSelect.jsx";
 import { entryTopicLabels, formatCount, spanishDeck, spanishDeckMeta } from "./data.js";
 
-const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap) => {
+const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap, rescueOnly) => {
   let pool = spanishDeck(filter);
+  if (rescueOnly) {
+    return shuffleWith(
+      pool.filter((entry) => progressMap[entry.id] === "learning"),
+      seedValue
+    ).slice(0, 5);
+  }
   if (learningOnly) pool = pool.filter((entry) => progressMap[entry.id] !== "known");
   return shuffleOn ? shuffleWith(pool, seedValue) : pool;
 };
@@ -120,7 +126,7 @@ function MemoryCard({ card, attempt, checked, result, onAttempt, onCheck, onAdva
   );
 }
 
-export default function SpanishDrill({ initialDeck, initialMode, progress, mark }) {
+export default function SpanishDrill({ initialDeck, initialMode, progress, mark, onAnswer, rescue }) {
   const startDeck = spanishDeckMeta(initialDeck || "all").id;
   const [mode, setMode] = useState(initialMode === "memory" ? "memory" : "cards");
   const [filter, setFilter] = useState(startDeck);
@@ -128,7 +134,7 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
   const [shuffle, setShuffle] = useState(true);
   const [onlyLearning, setOnlyLearning] = useState(false);
   const [seed, setSeed] = useState(1);
-  const [deck, setDeck] = useState(() => buildDeck(startDeck, true, false, 1, progress));
+  const [deck, setDeck] = useState(() => buildDeck(startDeck, true, false, 1, progress, Boolean(rescue)));
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [results, setResults] = useState({});
@@ -137,7 +143,7 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    setDeck(buildDeck(filter, shuffle, onlyLearning, seed, progress));
+    setDeck(buildDeck(filter, shuffle, onlyLearning, seed, progress, Boolean(rescue)));
     setIndex(0);
     setFlipped(false);
     setResults({});
@@ -150,6 +156,7 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
 
   const card = deck[index];
   const meta = spanishDeckMeta(filter);
+  const deckName = rescue ? "Rescue 5" : meta.label;
   const done = Object.keys(results).length;
   const knownCount = Object.values(results).filter((value) => value === "known").length;
   const missed = deck.filter((entry) => results[entry.id] === "again");
@@ -158,6 +165,7 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
   const advance = useCallback(
     (verdict) => {
       if (!card) return;
+      if (onAnswer) onAnswer(verdict === "known", { wasLearning: progress[card.id] === "learning" });
       mark(card.id, verdict === "known" ? "known" : "learning");
       setResults((prev) => ({ ...prev, [card.id]: verdict }));
       setFlipped(false);
@@ -166,7 +174,7 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
       if (index + 1 >= deck.length) setFinished(true);
       else setIndex(index + 1);
     },
-    [card, deck.length, index, mark]
+    [card, deck.length, index, mark, onAnswer, progress]
   );
 
   useEffect(() => {
@@ -292,7 +300,7 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
         </div>
 
         <div className="deck-meta">
-          <span className="deck-name">{meta.label}</span>
+          <span className="deck-name">{deckName}</span>
           <span className="deck-count">
             {deck.length === 0
               ? "no cards"
@@ -305,14 +313,29 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
 
         {!card && !finished && (
           <div className="empty-deck">
-            <h2>Nothing left in this deck</h2>
-            <p>
-              Every word here is already marked as known. Turn off “only ones I'm learning”, pick
-              another deck, or reset your Spanish progress from the overview.
-            </p>
-            <button className="btn" type="button" onClick={() => setOnlyLearning(false)}>
-              Show all words again
-            </button>
+            {rescue ? (
+              <>
+                <h2>Nothing to rescue right now</h2>
+                <p>
+                  No words are in your learning pile yet. Mark a few as “Not yet” and they will
+                  show up here, or start a normal round.
+                </p>
+                <a className="btn" href="#/spanish/drill">
+                  Start a normal round
+                </a>
+              </>
+            ) : (
+              <>
+                <h2>Nothing left in this deck</h2>
+                <p>
+                  Every word here is already marked as known. Turn off “only ones I'm learning”, pick
+                  another deck, or reset your Spanish progress from the overview.
+                </p>
+                <button className="btn" type="button" onClick={() => setOnlyLearning(false)}>
+                  Show all words again
+                </button>
+              </>
+            )}
           </div>
         )}
 
@@ -335,7 +358,7 @@ export default function SpanishDrill({ initialDeck, initialMode, progress, mark 
                 </div>
 
                 <div className="face-bottom">
-                  <p className="prompt-line">{meta.label}</p>
+                  <p className="prompt-line">{deckName}</p>
                   <div className="card-actions">
                     <button
                       type="button"

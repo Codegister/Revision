@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { papers, texts, allQuotes, textById } from "./data.js";
 import Flashcards from "./Flashcards.jsx";
 import Ring from "./Ring.jsx";
@@ -7,6 +7,22 @@ import SpanishHome from "./spanish/SpanishHome.jsx";
 import SpanishBank from "./spanish/SpanishBank.jsx";
 import SpanishDrill from "./spanish/SpanishDrill.jsx";
 import SpanishChoice from "./spanish/SpanishChoice.jsx";
+import { vocab } from "./spanish/data.js";
+import {
+  applyAnswer,
+  dayKey,
+  levelInfo,
+  loadGame,
+  playCorrect,
+  playLevelUp,
+  playRoundDone,
+  playToggle,
+  playWrong,
+  ROUND_SECONDS,
+  saveGame,
+  streakInfo,
+} from "./game.js";
+import { Confetti, GameHud, SidebarNib, TodayCard } from "./GameUI.jsx";
 
 function useRoute() {
   const read = () => window.location.hash.replace(/^#\/?/, "");
@@ -284,7 +300,7 @@ function TextPage({ textId, progress }) {
   );
 }
 
-function CardsPage({ textId, initialMode, progress, mark }) {
+function CardsPage({ textId, initialMode, progress, mark, onAnswer, rescue }) {
   return (
     <div className="wrap page">
       <Flashcards
@@ -293,20 +309,51 @@ function CardsPage({ textId, initialMode, progress, mark }) {
         initialMode={initialMode}
         progress={progress}
         mark={mark}
+        onAnswer={onAnswer}
+        rescue={rescue}
       />
     </div>
   );
 }
 
+const GOOD_LINES = ["Lovely ink!", "That's it.", "Ink it in.", "Nice one.", "Smooth."];
+const COMBO_LINES = ["Two in a row!", "You're warming up.", "Keep it flowing.", "Look at you go."];
+const HOT_LINES = ["On fire!", "Unstoppable!", "Nib is bouncing!", "Big combo energy."];
+const OOPS_LINES = ["Shake it off.", "Misses teach the most.", "Not yet — it'll stick next time.", "No penalty. On we go."];
+const pickLine = (lines) => lines[Math.floor(Math.random() * lines.length)];
+
+const reactionFor = (result) => {
+  if (result.leveledUp) {
+    if (result.stageAfter !== result.stageBefore) {
+      return { mood: "levelup", line: `Level ${result.level}! Nib grew into a ${result.stageAfter}.` };
+    }
+    return { mood: "levelup", line: `Level ${result.level} — ${result.title}!` };
+  }
+  if (!result.correct) return { mood: "oops", line: pickLine(OOPS_LINES) };
+  if (result.combo >= 4) return { mood: "happy", line: pickLine(HOT_LINES) };
+  if (result.combo >= 2) return { mood: "happy", line: pickLine(COMBO_LINES) };
+  return { mood: "happy", line: pickLine(GOOD_LINES) };
+};
+
 export default function App() {
-  const route = useRoute();
+  const fullRoute = useRoute();
+  const [route, queryString = ""] = fullRoute.split("?");
+  const query = useMemo(() => new URLSearchParams(queryString), [queryString]);
+  const roundMode = query.has("round");
+  const rescueMode = query.has("rescue");
+  const [head, sub, leaf] = route.split("/");
+  const isSpanish = head === "spanish";
+  const isStudy =
+    head === "cards" ||
+    head === "recall" ||
+    (isSpanish && (sub === "drill" || sub === "recall" || sub === "choice"));
   const [progress, setProgress] = useState(loadProgress);
   const [menuOpen, setMenuOpen] = useState(false);
 
   // Close the subjects sidebar whenever the route changes.
   useEffect(() => {
     setMenuOpen(false);
-  }, [route]);
+  }, [fullRoute]);
 
   // While the sidebar is open on a small screen: lock scrolling, close on Escape,
   // and close if the window grows to the desktop layout.
@@ -351,11 +398,167 @@ export default function App() {
     });
   };
 
-  const [head, sub, leaf] = route.split("/");
-  const isSpanish = head === "spanish";
+  // ---------- game layer: XP, kind streak, Nib, 5-minute rounds ----------
+  const [game, setGame] = useState(loadGame);
+  const gameRef = useRef(game);
+  gameRef.current = game;
+  const [combo, setCombo] = useState(0);
+  const comboRef = useRef(0);
+  const [reaction, setReaction] = useState({ id: 0, mood: "idle", line: "", gained: 0, correct: null });
+  const reactionTimer = useRef(null);
+  const [burst, setBurst] = useState(null);
+  const burstTimer = useRef(null);
+  const [round, setRound] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  const streak = useMemo(() => streakInfo(game.days), [game.days]);
+  const level = useMemo(() => levelInfo(game.xp), [game.xp]);
+
+  const commitGame = (next) => {
+    gameRef.current = next;
+    setGame(next);
+    saveGame(next);
+  };
+
+  const fireConfetti = (big = false) => {
+    setBurst({ id: Date.now(), big });
+    if (burstTimer.current) window.clearTimeout(burstTimer.current);
+    burstTimer.current = window.setTimeout(() => setBurst(null), 1200);
+  };
+
+  const handleAnswer = useCallback((correct, options = {}) => {
+    const prev = gameRef.current;
+    const { game: next, result } = applyAnswer(prev, {
+      correct,
+      wasLearning: Boolean(options.wasLearning),
+      combo: comboRef.current,
+    });
+    comboRef.current = result.combo;
+    setCombo(result.combo);
+    commitGame(next);
+
+    if (result.correct) playCorrect(result.combo, next.sound);
+    else playWrong(next.sound);
+    if (result.leveledUp) window.setTimeout(() => playLevelUp(next.sound), 180);
+
+    const words = reactionFor(result);
+    setReaction({
+      id: Date.now(),
+      mood: words.mood,
+      line: words.line,
+      gained: result.gained,
+      correct: result.correct,
+    });
+    if (reactionTimer.current) window.clearTimeout(reactionTimer.current);
+    reactionTimer.current = window.setTimeout(() => {
+      setReaction((current) => ({ id: current.id, mood: "idle", line: "", gained: 0, correct: null }));
+    }, 2600);
+
+    if (result.leveledUp || result.combo === 5 || result.combo === 10) fireConfetti(result.leveledUp);
+    return result;
+  }, []);
+
+  // A new page starts a new combo chain.
+  useEffect(() => {
+    comboRef.current = 0;
+    setCombo(0);
+  }, [route]);
+
+  const toggleSound = () => {
+    const next = !gameRef.current.sound;
+    commitGame({ ...gameRef.current, sound: next });
+    if (next) playToggle(true);
+  };
+
+  const changeReminderTime = (time) => {
+    commitGame({ ...gameRef.current, reminderTime: time || "17:00" });
+  };
+
+  // A 5-minute round starts when the URL has ?round and the page is a study mode.
+  useEffect(() => {
+    if (roundMode && isStudy) {
+      const entry = gameRef.current.days[dayKey()] || { xp: 0, answered: 0, correct: 0 };
+      setRound({
+        endsAt: Date.now() + ROUND_SECONDS * 1000,
+        phase: 5,
+        done: false,
+        base: { xp: entry.xp, answered: entry.answered, correct: entry.correct },
+      });
+      setNow(Date.now());
+    } else {
+      setRound(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roundMode, isStudy, route]);
+
+  const roundActive = Boolean(round && !round.done);
+  useEffect(() => {
+    if (!roundActive) return undefined;
+    const id = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [roundActive]);
+
+  useEffect(() => {
+    if (!round || round.done) return;
+    if (Date.now() >= round.endsAt) {
+      setRound({ ...round, done: true });
+      playRoundDone(gameRef.current.sound);
+      fireConfetti(true);
+    }
+  }, [now, round]);
+
+  const remaining = round ? Math.max(0, Math.ceil((round.endsAt - now) / 1000)) : 0;
+
+  const extendRound = () => {
+    setNow(Date.now());
+    setRound((current) =>
+      current
+        ? { ...current, done: false, endsAt: Date.now() + ROUND_SECONDS * 1000, phase: current.phase + 5 }
+        : current
+    );
+    playToggle(gameRef.current.sound);
+  };
+
+  const finishRound = () => {
+    window.location.hash = isSpanish ? "#/spanish" : "#/";
+  };
+
+  const todayEntry = game.days[dayKey()] || { xp: 0, answered: 0, correct: 0 };
+  const roundStats = round
+    ? {
+        xp: Math.max(0, todayEntry.xp - round.base.xp),
+        answered: Math.max(0, todayEntry.answered - round.base.answered),
+        correct: Math.max(0, todayEntry.correct - round.base.correct),
+      }
+    : null;
+
+  const englishRescue = allQuotes.filter((q) => progress[q.id] === "learning").length;
+  const spanishRescue = vocab.filter((entry) => progress[entry.id] === "learning").length;
+
+  const todayCard = (subject) => (
+    <div className="wrap today-wrap">
+      <TodayCard
+        subject={subject}
+        game={game}
+        level={level}
+        streak={streak}
+        reaction={reaction}
+        rescueCount={subject === "spanish" ? spanishRescue : englishRescue}
+        onSoundToggle={toggleSound}
+        onReminderTime={changeReminderTime}
+      />
+    </div>
+  );
+
   let view;
 
-  if (!route) view = <Home progress={progress} onReset={() => reset("english")} />;
+  if (!route)
+    view = (
+      <>
+        {todayCard("english")}
+        <Home progress={progress} onReset={() => reset("english")} />
+      </>
+    );
   else if (head === "paper1" || head === "paper2")
     view = <PaperPage paperId={head} progress={progress} />;
   else if (head === "text") view = <TextPage textId={sub} progress={progress} />;
@@ -366,6 +569,8 @@ export default function App() {
         initialMode={head === "recall" ? "recall" : "cards"}
         progress={progress}
         mark={mark}
+        onAnswer={handleAnswer}
+        rescue={rescueMode}
       />
     );
   else if (isSpanish) {
@@ -379,6 +584,8 @@ export default function App() {
           initialMode={sub === "recall" ? "memory" : "cards"}
           progress={progress}
           mark={mark}
+          onAnswer={handleAnswer}
+          rescue={rescueMode}
         />
       );
     } else if (sub === "choice") {
@@ -388,10 +595,17 @@ export default function App() {
           initialDeck={leaf || "all"}
           progress={progress}
           mark={mark}
+          onAnswer={handleAnswer}
+          rescue={rescueMode}
         />
       );
     } else {
-      view = <SpanishHome progress={progress} onReset={() => reset("spanish")} />;
+      view = (
+        <>
+          {todayCard("spanish")}
+          <SpanishHome progress={progress} onReset={() => reset("spanish")} />
+        </>
+      );
     }
   } else {
     view = <Home progress={progress} onReset={() => reset("english")} />;
@@ -462,6 +676,8 @@ export default function App() {
             </button>
           </div>
 
+          <SidebarNib level={level} streak={streak} reaction={reaction} />
+
           <nav
             className="side-nav"
             aria-label="Subjects and sections"
@@ -518,6 +734,19 @@ export default function App() {
       </aside>
 
       <div className="content">
+        {isStudy && (
+          <GameHud
+            game={game}
+            level={level}
+            streak={streak}
+            combo={combo}
+            reaction={reaction}
+            round={round ? { remaining, phase: round.phase, done: round.done, stats: roundStats } : null}
+            onSoundToggle={toggleSound}
+            onFinishRound={finishRound}
+            onExtendRound={extendRound}
+          />
+        )}
         <main>{view}</main>
 
         <footer className="site-footer">
@@ -537,6 +766,7 @@ export default function App() {
           </div>
         </footer>
       </div>
+      <Confetti burst={burst} />
     </div>
   );
 }

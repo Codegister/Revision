@@ -21,7 +21,7 @@ const firstLetters = (words) =>
     .filter(Boolean)
     .join(" ");
 
-const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap) => {
+const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap, rescueOnly) => {
   let pool =
     filter === "all"
       ? allQuotes
@@ -29,6 +29,12 @@ const buildDeck = (filter, shuffleOn, learningOnly, seedValue, progressMap) => {
         ? allQuotes.filter((q) => q.paper === filter)
         : allQuotes.filter((q) => q.textId === filter);
 
+  if (rescueOnly) {
+    return shuffleWith(
+      pool.filter((q) => progressMap[q.id] === "learning"),
+      seedValue
+    ).slice(0, 5);
+  }
   if (learningOnly) pool = pool.filter((q) => progressMap[q.id] !== "known");
 
   return shuffleOn ? shuffleWith(pool, seedValue) : pool;
@@ -161,14 +167,14 @@ function RecallCard({ card, attempt, checked, result, onAttempt, onCheck, onAdva
   );
 }
 
-export default function Flashcards({ initialText, initialMode, progress, mark }) {
+export default function Flashcards({ initialText, initialMode, progress, mark, onAnswer, rescue }) {
   const [mode, setMode] = useState(initialMode === "recall" ? "recall" : "cards");
   const [filter, setFilter] = useState(initialText || "all");
   const [shuffle, setShuffle] = useState(true);
   const [onlyLearning, setOnlyLearning] = useState(false);
   const [seed, setSeed] = useState(1);
   const [deck, setDeck] = useState(() =>
-    buildDeck(initialText || "all", true, false, 1, progress)
+    buildDeck(initialText || "all", true, false, 1, progress, Boolean(rescue))
   );
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -179,7 +185,7 @@ export default function Flashcards({ initialText, initialMode, progress, mark })
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
-    setDeck(buildDeck(filter, shuffle, onlyLearning, seed, progress));
+    setDeck(buildDeck(filter, shuffle, onlyLearning, seed, progress, Boolean(rescue)));
     setIndex(0);
     setFlipped(false);
     setHint(false);
@@ -200,6 +206,7 @@ export default function Flashcards({ initialText, initialMode, progress, mark })
   const advance = useCallback(
     (verdict) => {
       if (!card) return;
+      if (onAnswer) onAnswer(verdict === "known", { wasLearning: progress[card.id] === "learning" });
       mark(card.id, verdict === "known" ? "known" : "learning");
       setResults((prev) => ({ ...prev, [card.id]: verdict }));
       setFlipped(false);
@@ -209,7 +216,7 @@ export default function Flashcards({ initialText, initialMode, progress, mark })
       if (index + 1 >= deck.length) setFinished(true);
       else setIndex(index + 1);
     },
-    [card, deck.length, index, mark]
+    [card, deck.length, index, mark, onAnswer, progress]
   );
 
   useEffect(() => {
@@ -257,11 +264,12 @@ export default function Flashcards({ initialText, initialMode, progress, mark })
   };
 
   const deckLabel = useMemo(() => {
+    if (rescue) return "Rescue 5";
     if (filter === "all") return "Every quotation";
     if (filter === "paper1" || filter === "paper2")
       return filter === "paper1" ? "Paper 1 — all texts" : "Paper 2 — all texts";
     return textById(filter)?.title || "Deck";
-  }, [filter]);
+  }, [filter, rescue]);
 
   const masked = card ? splitQuote(card.q) : null;
 
@@ -349,14 +357,29 @@ export default function Flashcards({ initialText, initialMode, progress, mark })
 
       {!card && !finished && (
         <div className="empty-deck">
-          <h2>Nothing left in this deck</h2>
-          <p>
-            Every card here is already marked as known. Turn off “only ones I'm learning”, pick
-            another deck, or reset your progress from the home page.
-          </p>
-          <button className="btn" type="button" onClick={() => setOnlyLearning(false)}>
-            Show all cards again
-          </button>
+          {rescue ? (
+            <>
+              <h2>Nothing to rescue right now</h2>
+              <p>
+                No quotations are in your learning pile yet. Mark a few as “Again” and they will
+                show up here, or start a normal round.
+              </p>
+              <a className="btn" href="#/cards">
+                Start a normal round
+              </a>
+            </>
+          ) : (
+            <>
+              <h2>Nothing left in this deck</h2>
+              <p>
+                Every card here is already marked as known. Turn off “only ones I'm learning”, pick
+                another deck, or reset your progress from the home page.
+              </p>
+              <button className="btn" type="button" onClick={() => setOnlyLearning(false)}>
+                Show all cards again
+              </button>
+            </>
+          )}
         </div>
       )}
 

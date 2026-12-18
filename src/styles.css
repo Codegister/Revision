@@ -99,9 +99,9 @@ button {
 .sidebar-inner {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 18px;
   height: 100%;
-  padding: 26px 16px 20px;
+  padding: 20px 16px 16px;
   overflow-y: auto;
 }
 
@@ -161,7 +161,7 @@ button {
 .side-nav {
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 18px;
 }
 
 .side-group {
@@ -234,7 +234,7 @@ button {
   margin-top: auto;
   display: grid;
   gap: 4px;
-  padding: 14px 10px 0;
+  padding: 10px 10px 0;
   border-top: 1px solid var(--rule-soft);
   font-size: 0.7rem;
   line-height: 1.55;
@@ -2333,8 +2333,8 @@ kbd {
 /* sidebar companion card */
 .side-nib {
   display: grid;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 10px;
   background: var(--card);
   border: 1px solid var(--rule);
   border-radius: 3px;

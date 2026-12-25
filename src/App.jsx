@@ -8,6 +8,10 @@ import SpanishBank from "./spanish/SpanishBank.jsx";
 import SpanishDrill from "./spanish/SpanishDrill.jsx";
 import SpanishChoice from "./spanish/SpanishChoice.jsx";
 import { vocab } from "./spanish/data.js";
+import CSHome, { CSPaperPage } from "./cs/CSHome.jsx";
+import CSFlashcards from "./cs/CSFlashcards.jsx";
+import CSQuiz from "./cs/CSQuiz.jsx";
+import { csQuestions } from "./cs/data.js";
 import {
   applyAnswer,
   dayKey,
@@ -343,10 +347,12 @@ export default function App() {
   const rescueMode = query.has("rescue");
   const [head, sub, leaf] = route.split("/");
   const isSpanish = head === "spanish";
+  const isCS = head === "cs";
   const isStudy =
     head === "cards" ||
     head === "recall" ||
-    (isSpanish && (sub === "drill" || sub === "recall" || sub === "choice"));
+    (isSpanish && (sub === "drill" || sub === "recall" || sub === "choice")) ||
+    (isCS && (sub === "cards" || sub === "quiz"));
   const [progress, setProgress] = useState(loadProgress);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -385,13 +391,14 @@ export default function App() {
     });
   };
 
-  // Each subject resets only its own progress. Spanish ids start with "es-".
+  // Each subject resets only its own progress. Spanish ids start with "es-",
+  // Computer Science ids start with "cs-"; everything else belongs to English.
   const reset = (subject) => {
     setProgress((prev) => {
       const next = {};
       Object.keys(prev).forEach((key) => {
-        const isSpanish = key.startsWith("es-");
-        if (subject === "spanish" ? !isSpanish : isSpanish) next[key] = prev[key];
+        const owner = key.startsWith("es-") ? "spanish" : key.startsWith("cs-") ? "cs" : "english";
+        if (subject !== owner) next[key] = prev[key];
       });
       saveProgress(next);
       return next;
@@ -520,7 +527,7 @@ export default function App() {
   };
 
   const finishRound = () => {
-    window.location.hash = isSpanish ? "#/spanish" : "#/";
+    window.location.hash = isCS ? "#/cs" : isSpanish ? "#/spanish" : "#/";
   };
 
   const todayEntry = game.days[dayKey()] || { xp: 0, answered: 0, correct: 0 };
@@ -534,6 +541,7 @@ export default function App() {
 
   const englishRescue = allQuotes.filter((q) => progress[q.id] === "learning").length;
   const spanishRescue = vocab.filter((entry) => progress[entry.id] === "learning").length;
+  const csRescue = csQuestions.filter((q) => progress[q.id] === "learning").length;
 
   const todayCard = (subject) => (
     <div className="wrap today-wrap">
@@ -543,7 +551,7 @@ export default function App() {
         level={level}
         streak={streak}
         reaction={reaction}
-        rescueCount={subject === "spanish" ? spanishRescue : englishRescue}
+        rescueCount={subject === "spanish" ? spanishRescue : subject === "cs" ? csRescue : englishRescue}
         onSoundToggle={toggleSound}
         onReminderTime={changeReminderTime}
       />
@@ -607,6 +615,39 @@ export default function App() {
         </>
       );
     }
+  } else if (isCS) {
+    if (sub === "cards") {
+      view = (
+        <CSFlashcards
+          key={`${leaf || "all"}-cards`}
+          initialDeck={leaf || "all"}
+          progress={progress}
+          mark={mark}
+          onAnswer={handleAnswer}
+          rescue={rescueMode}
+        />
+      );
+    } else if (sub === "quiz") {
+      view = (
+        <CSQuiz
+          key={`${leaf || "all"}-quiz`}
+          initialDeck={leaf || "all"}
+          progress={progress}
+          mark={mark}
+          onAnswer={handleAnswer}
+          rescue={rescueMode}
+        />
+      );
+    } else if (sub === "paper1" || sub === "paper2") {
+      view = <CSPaperPage paperId={sub} progress={progress} />;
+    } else {
+      view = (
+        <>
+          {todayCard("cs")}
+          <CSHome progress={progress} onReset={() => reset("cs")} />
+        </>
+      );
+    }
   } else {
     view = <Home progress={progress} onReset={() => reset("english")} />;
   }
@@ -621,6 +662,12 @@ export default function App() {
 
   const esActive = (key) => {
     if (!isSpanish) return false;
+    if (key === "overview") return !sub;
+    return sub === key;
+  };
+
+  const csActive = (key) => {
+    if (!isCS) return false;
     if (key === "overview") return !sub;
     return sub === key;
   };
@@ -724,11 +771,33 @@ export default function App() {
                 Multiple choice
               </a>
             </div>
+
+            <div className="side-group cs">
+              <p className="side-title">
+                <a href="#/cs">Computer Science</a>
+                <span>OCR J277</span>
+              </p>
+              <a className={csActive("overview") ? "active" : ""} href="#/cs">
+                Overview
+              </a>
+              <a className={csActive("paper1") ? "active" : ""} href="#/cs/paper1">
+                Paper 1 · Computer systems
+              </a>
+              <a className={csActive("paper2") ? "active" : ""} href="#/cs/paper2">
+                Paper 2 · Algorithms
+              </a>
+              <a className={csActive("cards") ? "active" : ""} href="#/cs/cards">
+                Flashcards
+              </a>
+              <a className={csActive("quiz") ? "active" : ""} href="#/cs/quiz">
+                Multiple choice
+              </a>
+            </div>
           </nav>
 
           <div className="sidebar-foot">
             <p>Progress is kept in this browser.</p>
-            <p>English 8702 · Spanish 8692</p>
+            <p>English 8702 · Spanish 8692 · CS J277</p>
           </div>
         </div>
       </aside>
@@ -753,15 +822,17 @@ export default function App() {
           <div className="wrap footer-inner">
             <p>
               <strong>Inkwell</strong> · quotation bank, flashcard drill and recall practice for AQA
-              GCSE English Literature (8702) — and vocabulary practice for AQA GCSE Spanish (8692)
-              Higher tier.
+              GCSE English Literature (8702), vocabulary practice for AQA GCSE Spanish (8692) Higher
+              tier, and flashcards and multiple-choice quizzes for OCR GCSE Computer Science (J277).
             </p>
             <p className="fine">
               Quotations are given for revision and are kept short. Check wording and line references
               against your own copy of the text or your school anthology before you use them in an
               exam, and follow the texts and cluster your school has taught you. Spanish vocabulary
               comes from AQA’s Higher tier vocabulary list for first exams in 2026; check it against
-              your own materials before the exam.
+              your own materials before the exam. Computer Science content follows the OCR J277
+              specification (first assessment 2022), Paper 1 sections 1.1–1.6 and Paper 2 sections
+              2.1–2.5; check it against your own textbook and your teacher's guidance before the exam.
             </p>
           </div>
         </footer>

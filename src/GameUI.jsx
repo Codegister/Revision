@@ -79,11 +79,25 @@ export function SidebarNib({ level, streak, reaction }) {
 
 export function TodayCard({ subject, game, level, streak, reaction, rescueCount = 0, onSoundToggle, onReminderTime }) {
   const isSpanish = subject === "spanish";
-  const startHref = isSpanish ? "#/spanish/choice?round=1" : "#/cards?round=1";
-  const altHref = isSpanish ? "#/spanish/drill" : "#/recall";
-  const altLabel = isSpanish ? "Flashcards" : "From memory";
-  const rescueHref = isSpanish ? "#/spanish/choice?rescue=1" : "#/cards?rescue=1";
-  const startSub = isSpanish ? "Multiple-choice vocab quiz" : "Complete-the-line quote flashcards";
+  const isCS = subject === "cs";
+  const startHref = isSpanish
+    ? "#/spanish/choice?round=1"
+    : isCS
+      ? "#/cs/quiz?round=1"
+      : "#/cards?round=1";
+  const altHref = isSpanish ? "#/spanish/drill" : isCS ? "#/cs/cards" : "#/recall";
+  const altLabel = isCS || isSpanish ? "Flashcards" : "From memory";
+  const rescueHref = isSpanish
+    ? "#/spanish/choice?rescue=1"
+    : isCS
+      ? "#/cs/quiz?rescue=1"
+      : "#/cards?rescue=1";
+  const startSub = isSpanish
+    ? "Multiple-choice vocab quiz"
+    : isCS
+      ? "Multiple-choice Computer Science quiz"
+      : "Complete-the-line quote flashcards";
+  const subjectLabel = isSpanish ? "Spanish" : isCS ? "Computer Science" : "English Literature";
   const nextStage = nextCompanionStage(level.level);
   const [reminderSaved, setReminderSaved] = useState(false);
 
@@ -130,13 +144,16 @@ export function TodayCard({ subject, game, level, streak, reaction, rescueCount 
   };
 
   return (
-    <section className={`today-card${isSpanish ? " today-spanish" : ""}`} aria-label="Today's study">
+    <section
+      className={`today-card${isSpanish ? " today-spanish" : ""}${isCS ? " today-cs" : ""}`}
+      aria-label="Today's study"
+    >
       <div className="today-top">
         <div className="today-nib">
           <Nib level={level.level} mood={reaction.mood} size={78} />
         </div>
         <div className="today-copy">
-          <p className="eyebrow">Today · {isSpanish ? "Spanish" : "English Literature"}</p>
+          <p className="eyebrow">Today · {subjectLabel}</p>
           <h2>{headline}</h2>
           <p className="today-line" aria-live="polite">
             {line}

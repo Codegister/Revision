@@ -13,6 +13,8 @@
   --p2: #1f4f53;
   --es: #a34a1e;
   --es-dark: #7d3714;
+  --cs: #3f4c8a;
+  --cs-dark: #2e3768;
 }
 
 * {
@@ -99,9 +101,9 @@ button {
 .sidebar-inner {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
   height: 100%;
-  padding: 20px 16px 16px;
+  padding: 14px 14px 14px;
   overflow-y: auto;
 }
 
@@ -117,7 +119,7 @@ button {
   gap: 9px;
   padding: 0 10px;
   font-family: "Fraunces", Georgia, serif;
-  font-size: 1.35rem;
+  font-size: 1.24rem;
   font-weight: 600;
   letter-spacing: -0.025em;
 }
@@ -149,8 +151,8 @@ button {
 }
 
 .side-label {
-  margin: 0 0 -12px;
-  padding: 0 10px;
+  margin: 0 0 -8px;
+  padding: 0 8px;
   font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -161,27 +163,27 @@ button {
 .side-nav {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px;
 }
 
 .side-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
 }
 
 .side-title {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin: 0 0 6px;
-  padding: 0 10px 9px;
+  gap: 0;
+  margin: 0 0 3px;
+  padding: 0 8px 5px;
   border-bottom: 1px solid var(--rule-soft);
 }
 
 .side-title a {
   font-family: "Fraunces", Georgia, serif;
-  font-size: 1.06rem;
+  font-size: 0.98rem;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--ink);
@@ -192,19 +194,20 @@ button {
 }
 
 .side-title span {
-  font-size: 0.6rem;
+  font-size: 0.56rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
 .side-group > a {
   display: block;
-  padding: 8px 10px;
+  padding: 6px 8px;
   border-left: 2px solid transparent;
   border-radius: 2px;
-  font-size: 0.87rem;
+  font-size: 0.84rem;
+  line-height: 1.3;
   font-weight: 500;
   color: var(--ink-soft);
   transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
@@ -233,11 +236,11 @@ button {
 .sidebar-foot {
   margin-top: auto;
   display: grid;
-  gap: 4px;
-  padding: 10px 10px 0;
+  gap: 3px;
+  padding: 8px 8px 0;
   border-top: 1px solid var(--rule-soft);
-  font-size: 0.7rem;
-  line-height: 1.55;
+  font-size: 0.66rem;
+  line-height: 1.45;
   color: var(--muted);
 }
 
@@ -2333,8 +2336,8 @@ kbd {
 /* sidebar companion card */
 .side-nib {
   display: grid;
-  gap: 8px;
-  padding: 10px;
+  gap: 6px;
+  padding: 8px;
   background: var(--card);
   border: 1px solid var(--rule);
   border-radius: 3px;
@@ -2342,7 +2345,7 @@ kbd {
 .side-nib-top {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .side-nib-copy {
   min-width: 0;
@@ -2360,16 +2363,16 @@ kbd {
   color: var(--muted);
 }
 .side-nib-line {
-  margin-top: 3px;
-  font-size: 0.72rem;
-  line-height: 1.35;
+  margin-top: 2px;
+  font-size: 0.7rem;
+  line-height: 1.3;
   font-style: italic;
   color: var(--ink-soft);
 }
 .side-nib-meter,
 .side-nib-streak {
   display: grid;
-  gap: 5px;
+  gap: 4px;
 }
 .side-nib-row {
   display: flex;
@@ -2754,5 +2757,439 @@ kbd {
   .hud-xpbar > i,
   .bar > i {
     transition: none;
+  }
+}
+
+/* ---------- computer science subject ---------- */
+
+.cs-home,
+.cs-page {
+  --accent: var(--cs);
+  --accent-dark: var(--cs-dark);
+}
+
+.side-group.cs .side-title a:hover,
+.side-group.cs > a:hover {
+  color: var(--cs-dark);
+}
+
+.side-group.cs > a.active {
+  border-left-color: var(--cs);
+}
+
+.today-card.today-cs {
+  border-top-color: var(--cs);
+}
+.today-card.today-cs .today-start:hover {
+  background: var(--cs-dark);
+  border-color: var(--cs-dark);
+}
+.today-card.today-cs .today-links a:hover,
+.today-card.today-cs .today-sound:hover {
+  color: var(--cs-dark);
+}
+.today-card.today-cs .xp-track > i {
+  background: linear-gradient(90deg, var(--cs), var(--gold));
+}
+.today-card.today-cs .week-dot.done {
+  background: var(--cs);
+  border-color: var(--cs);
+}
+
+.cs-home .paper-panel::before,
+.cs-home .paper-panel.paper2::before {
+  background: var(--cs);
+}
+.cs-home .paper-panel.paper2::before {
+  background: var(--cs-dark);
+}
+.cs-home .paper-panel .eyebrow,
+.cs-home .paper-panel.paper2 .eyebrow {
+  color: var(--cs-dark);
+}
+.cs-home .paper-list li a:hover,
+.cs-home .paper-foot a:hover {
+  color: var(--cs-dark);
+}
+.cs-module-list li a strong {
+  margin-right: 2px;
+  font-weight: 600;
+  color: var(--cs-dark);
+}
+.cs-paper-bar {
+  --tone: var(--cs);
+  margin-top: 18px;
+}
+.cs-panel.paper2 .cs-paper-bar {
+  --tone: var(--cs-dark);
+}
+.cs-paper-progress {
+  margin-top: 8px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.cs-panel .paper-foot {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.cs-panel .paper-foot-links {
+  flex: none;
+  white-space: nowrap;
+}
+.cs-panel .paper-foot-links a {
+  white-space: nowrap;
+}
+
+.cs-topics {
+  padding: clamp(36px, 5vw, 56px) 0 0;
+}
+.cs-topic-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 26px;
+  align-items: start;
+}
+.cs-paper-topics {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--cs);
+  padding: 22px 22px 14px;
+}
+.cs-paper-topics.paper2 {
+  border-top-color: var(--cs-dark);
+}
+.cs-paper-topics .eyebrow {
+  margin-bottom: 6px;
+  color: var(--cs-dark);
+}
+.cs-paper-topics > h3 {
+  margin-bottom: 6px;
+  font-size: clamp(1.2rem, 2vw, 1.42rem);
+  line-height: 1.2;
+}
+.cs-module-block {
+  padding: 14px 0 6px;
+  border-top: 1px solid var(--rule-soft);
+}
+.cs-paper-topics > h3 + .cs-module-block {
+  border-top: 0;
+  padding-top: 8px;
+}
+.cs-module-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.cs-module-title > span {
+  flex: none;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  color: var(--cs-dark);
+}
+.cs-topic-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+}
+.cs-topic-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+}
+.cs-topic-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.83rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+.cs-code {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--cs-dark);
+  font-variant-numeric: tabular-nums;
+}
+.cs-topic-links {
+  flex: none;
+  display: inline-flex;
+  gap: 5px;
+}
+.cs-topic-links a {
+  padding: 3px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.cs-topic-links a:hover {
+  border-color: var(--cs);
+  color: var(--cs-dark);
+}
+.cs-topic-links a:last-child {
+  background: var(--cs);
+  border-color: var(--cs);
+  color: #fff;
+}
+.cs-topic-links a:last-child:hover {
+  background: var(--cs-dark);
+  border-color: var(--cs-dark);
+  color: #fff;
+}
+
+.cs-source {
+  border-left-color: var(--cs);
+}
+
+/* computer science paper page */
+
+.cs-paper-head .hero-actions {
+  margin-top: 24px;
+}
+.cs-module-section {
+  margin-top: 34px;
+}
+.cs-module-section > h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+  font-size: clamp(1.3rem, 2.5vw, 1.65rem);
+}
+.cs-module-section > h2 > span {
+  flex: none;
+  font-family: "Inter", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cs-dark);
+}
+.cs-paper-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+.cs-topic-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px 14px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--cs);
+}
+.cs-page.paper2 .cs-topic-card {
+  border-left-color: var(--cs-dark);
+}
+.cs-topic-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cs-topic-card-head .cs-code {
+  margin-right: 0;
+  font-size: 0.72rem;
+}
+.cs-topic-known {
+  font-size: 0.68rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.cs-topic-card h3 {
+  font-size: 1.12rem;
+  line-height: 1.22;
+}
+.cs-topic-card p {
+  font-size: 0.84rem;
+  line-height: 1.48;
+  color: var(--ink-soft);
+}
+.cs-topic-card .bar {
+  --tone: var(--cs);
+  margin-top: 4px;
+}
+.cs-page.paper2 .cs-topic-card .bar {
+  --tone: var(--cs-dark);
+}
+.cs-topic-card .cs-topic-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.cs-topic-card-links {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.cs-topic-card-links a {
+  flex: 1;
+  padding: 8px 10px;
+  text-align: center;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--cs-dark);
+}
+.cs-topic-card-links a:hover {
+  border-color: var(--cs);
+}
+.cs-topic-card-links a.primary {
+  background: var(--cs);
+  border-color: var(--cs);
+  color: #fff;
+}
+.cs-topic-card-links a.primary:hover {
+  background: var(--cs-dark);
+  border-color: var(--cs-dark);
+}
+
+/* computer science flashcards and quiz */
+
+.cs-page .back:hover {
+  color: var(--cs-dark);
+}
+.cs-drill .deck-controls select {
+  max-width: 100%;
+}
+.cs-drill .recall-prompt .eyebrow {
+  color: var(--cs);
+}
+.cs-drill .choice-option:hover:not(:disabled) {
+  border-left-color: var(--cs);
+}
+.cs-quiz-card,
+.cs-flashcard,
+.cs-drill .deck-done {
+  scroll-margin-top: 76px;
+}
+.cs-question {
+  max-width: 68ch;
+  font-size: clamp(1.3rem, 2.8vw, 1.7rem);
+  line-height: 1.3;
+  white-space: pre-line;
+}
+.cs-option-label {
+  white-space: normal;
+}
+.cs-answer {
+  margin-top: 12px;
+  font-size: clamp(1.2rem, 2.5vw, 1.55rem);
+  line-height: 1.3;
+}
+.cs-explain {
+  margin-top: 10px;
+  max-width: 68ch;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  white-space: pre-line;
+}
+.cs-meta-chips {
+  margin-top: 14px;
+}
+.cs-chip {
+  background: #e8ebf5;
+  border-color: #c7cde4;
+  color: var(--cs-dark);
+}
+.cs-chip-topic {
+  white-space: normal;
+  background: #f2ecdf;
+  border-color: var(--rule);
+  color: var(--ink-soft);
+}
+.cs-page .recall-verdict.low {
+  color: var(--es);
+}
+.cs-flashcard .card-back .face-top {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.cs-page .flashcard .card-front .eyebrow {
+  color: var(--cs);
+}
+.cs-card-question {
+  margin-top: 4px;
+  font-size: clamp(1.3rem, 2.8vw, 1.75rem);
+  line-height: 1.3;
+  white-space: pre-line;
+}
+.cs-card-answer {
+  margin-top: 10px;
+  max-width: 64ch;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 900px) {
+  .cs-topic-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cs-home .stat-panel {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .cs-home .stat-panel .link-btn {
+    flex-basis: 100%;
+    margin-left: 0;
+    align-self: flex-start;
+  }
+  .cs-paper-topics {
+    padding: 18px 16px 10px;
+  }
+  .cs-topic-list li {
+    align-items: flex-start;
+  }
+  .cs-question {
+    font-size: 1.3rem;
+  }
+  .cs-answer {
+    font-size: 1.25rem;
+  }
+  .cs-quiz-card,
+  .cs-flashcard,
+  .cs-drill .deck-done {
+    scroll-margin-top: 116px;
+  }
+  .cs-card-question {
+    font-size: 1.35rem;
+  }
+  .cs-card-answer {
+    font-size: 0.96rem;
+  }
+  .cs-flashcard .card-back .face-top {
+    padding-right: 0;
   }
 }
